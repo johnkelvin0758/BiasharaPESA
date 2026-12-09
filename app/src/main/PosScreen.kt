@@ -41,6 +41,7 @@ fun PosScreen() {
 
         Spacer(modifier = Modifier.height(18.dp))
 
+        // MUUZAJI WA LEO
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(16.dp),
@@ -48,7 +49,6 @@ fun PosScreen() {
                 containerColor = Color.White
             )
         ) {
-
             Column(
                 modifier = Modifier.padding(18.dp)
             ) {
@@ -68,11 +68,19 @@ fun PosScreen() {
                     color = Color(0xFF111B28)
                 )
 
+                Spacer(modifier = Modifier.height(4.dp))
+
+                Text(
+                    text = "Chagua muuzaji atakayehusika na mauzo haya.",
+                    fontSize = 13.sp,
+                    color = Color(0xFF586474)
+                )
+
                 Spacer(modifier = Modifier.height(12.dp))
 
                 OutlinedButton(
                     onClick = {
-                        // Uchaguzi wa muuzaji utaongezwa hapa
+                        // Orodha ya wauzaji itaongezwa hapa
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -83,6 +91,7 @@ fun PosScreen() {
 
         Spacer(modifier = Modifier.height(14.dp))
 
+        // BIDHAA
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(16.dp),
@@ -90,7 +99,6 @@ fun PosScreen() {
                 containerColor = Color.White
             )
         ) {
-
             Column(
                 modifier = Modifier.padding(18.dp)
             ) {
@@ -124,6 +132,7 @@ fun PosScreen() {
 
         Spacer(modifier = Modifier.height(14.dp))
 
+        // JUMLA
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(16.dp),
@@ -131,13 +140,12 @@ fun PosScreen() {
                 containerColor = Color.White
             )
         ) {
-
             Column(
                 modifier = Modifier.padding(18.dp)
             ) {
 
                 Text(
-                    text = "Jumla",
+                    text = "Jumla ya Mauzo",
                     fontSize = 14.sp,
                     color = Color(0xFF586474)
                 )
@@ -171,7 +179,7 @@ fun PosScreen() {
 
             Button(
                 onClick = {
-                    // Kukamilisha mauzo kutaongezwa hapa
+                    // Mauzo yatakamilishwa hapa
                 },
                 modifier = Modifier.weight(1f)
             ) {
