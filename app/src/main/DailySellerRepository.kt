@@ -1,8 +1,20 @@
 package tz.biasharapesa.app
 
+import io.github.jan.supabase.postgrest.from
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class DailySellerRow(
+    val id: String,
+    val member_id: String
+)
+
 class DailySellerRepository {
 
-    fun getTodaySellers(): List<DailySeller> {
-        return emptyList()
+    suspend fun getTodaySellers(): List<DailySellerRow> {
+        return supabase
+            .from("daily_sellers")
+            .select()
+            .decodeList<DailySellerRow>()
     }
 }
