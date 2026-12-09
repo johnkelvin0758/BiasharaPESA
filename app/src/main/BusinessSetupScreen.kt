@@ -32,7 +32,11 @@ fun BusinessSetupScreen() {
         mutableStateOf("")
     }
 
-    var city by remember {
+    var email by remember {
+        mutableStateOf("")
+    }
+
+    var address by remember {
         mutableStateOf("")
     }
 
@@ -89,15 +93,29 @@ fun BusinessSetupScreen() {
         Spacer(modifier = Modifier.height(14.dp))
 
         OutlinedTextField(
-            value = city,
+            value = email,
             onValueChange = {
-                city = it
+                email = it
             },
             modifier = Modifier.fillMaxWidth(),
             label = {
-                Text("Mji")
+                Text("Barua pepe")
             },
             singleLine = true
+        )
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        OutlinedTextField(
+            value = address,
+            onValueChange = {
+                address = it
+            },
+            modifier = Modifier.fillMaxWidth(),
+            label = {
+                Text("Anwani ya biashara")
+            },
+            singleLine = false
         )
 
         Spacer(modifier = Modifier.height(24.dp))
