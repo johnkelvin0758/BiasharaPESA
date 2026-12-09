@@ -2,6 +2,7 @@ package tz.biasharapesa.app
 
 import io.github.jan.supabase.postgrest.from
 import kotlinx.serialization.Serializable
+import java.time.LocalDate
 
 @Serializable
 data class DailySellerRow(
@@ -12,9 +13,17 @@ data class DailySellerRow(
 class DailySellerRepository {
 
     suspend fun getTodaySellers(): List<DailySellerRow> {
+
+        val today = LocalDate.now().toString()
+
         return supabase
             .from("daily_sellers")
-            .select()
+            .select {
+                filter {
+                    eq("work_date", today)
+                    eq("status", "active")
+                }
+            }
             .decodeList<DailySellerRow>()
     }
 }
