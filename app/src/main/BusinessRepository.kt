@@ -20,7 +20,7 @@ class BusinessRepository {
     ): BusinessRow {
 
         return supabase
-            .from("business")
+            .from("businesses")
             .insert(
                 mapOf(
                     "business_name" to businessName,
