@@ -16,9 +16,10 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -34,21 +35,25 @@ fun PosScreen() {
     }
 
     var selectedSeller by remember {
-        mutableStateOf<SellerOption?>(null)
+        mutableStateOf<DailySeller?>(null)
     }
 
-    val sellers = listOf(
-        SellerOption(
-            id = "1",
-            name = "Muuzaji wa Mfano 1",
-            phone = "0712 000 001"
-        ),
-        SellerOption(
-            id = "2",
-            name = "Muuzaji wa Mfano 2",
-            phone = "0712 000 002"
-        )
-    )
+    var sellers by remember {
+        mutableStateOf<List<DailySeller>>(emptyList())
+    }
+
+    var loadingSellers by remember {
+        mutableStateOf(true)
+    }
+
+    LaunchedEffect(Unit) {
+
+        try {
+            sellers = DailySellerRepository().getTodaySellers()
+        } finally {
+            loadingSellers = false
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -73,7 +78,6 @@ fun PosScreen() {
                 containerColor = Color.White
             )
         ) {
-
             Column(
                 modifier = Modifier.padding(18.dp)
             ) {
@@ -87,8 +91,11 @@ fun PosScreen() {
                 Spacer(modifier = Modifier.height(6.dp))
 
                 Text(
-                    text = selectedSeller?.name
-                        ?: "Hakuna muuzaji amechaguliwa",
+                    text = when {
+                        loadingSellers -> "Inatafuta wauzaji..."
+                        selectedSeller != null -> selectedSeller!!.name
+                        else -> "Hakuna muuzaji amechaguliwa"
+                    },
                     fontSize = 17.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = Color(0xFF111B28)
@@ -111,7 +118,8 @@ fun PosScreen() {
                     onClick = {
                         showSellerDialog = true
                     },
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !loadingSellers
                 ) {
                     Text(
                         text = if (selectedSeller == null) {
@@ -226,10 +234,20 @@ fun PosScreen() {
     if (showSellerDialog) {
 
         SellerSelectionDialog(
-            sellers = sellers,
+            sellers = sellers.map {
+                SellerOption(
+                    id = it.id,
+                    name = it.name,
+                    phone = it.phone
+                )
+            },
 
             onSellerSelected = { seller ->
-                selectedSeller = seller
+
+                selectedSeller = sellers.firstOrNull {
+                    it.id == seller.id
+                }
+
                 showSellerDialog = false
             },
 
