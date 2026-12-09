@@ -1,5 +1,7 @@
 package tz.biasharapesa.app
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Assessment
@@ -11,17 +13,24 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 
 @Composable
 fun MainScreen() {
 
     var selectedTab by remember {
         mutableIntStateOf(0)
+    }
+
+    var showPos by remember {
+        mutableStateOf(false)
     }
 
     val tabs = listOf(
@@ -32,53 +41,66 @@ fun MainScreen() {
         "Ripoti"
     )
 
-    Scaffold(
-        bottomBar = {
-            NavigationBar {
+    if (showPos) {
 
-                tabs.forEachIndexed { index, title ->
+        PosScreen()
 
-                    NavigationBarItem(
-                        selected = selectedTab == index,
-                        onClick = {
-                            selectedTab = index
-                        },
-                        icon = {
-                            Icon(
-                                imageVector = when (index) {
-                                    0 -> Icons.Default.Home
-                                    1 -> Icons.Default.ShoppingCart
-                                    2 -> Icons.Default.Inventory
-                                    3 -> Icons.Default.ReceiptLong
-                                    else -> Icons.Default.Assessment
-                                },
-                                contentDescription = title
-                            )
-                        },
-                        label = {
-                            androidx.compose.material3.Text(title)
-                        }
-                    )
+    } else {
+
+        Scaffold(
+            bottomBar = {
+                NavigationBar {
+
+                    tabs.forEachIndexed { index, title ->
+
+                        NavigationBarItem(
+                            selected = selectedTab == index,
+                            onClick = {
+                                selectedTab = index
+                            },
+                            icon = {
+                                Icon(
+                                    imageVector = when (index) {
+                                        0 -> Icons.Default.Home
+                                        1 -> Icons.Default.ShoppingCart
+                                        2 -> Icons.Default.Inventory
+                                        3 -> Icons.Default.ReceiptLong
+                                        else -> Icons.Default.Assessment
+                                    },
+                                    contentDescription = title
+                                )
+                            },
+                            label = {
+                                Text(title)
+                            }
+                        )
+                    }
                 }
             }
-        }
-    ) { paddingValues ->
+        ) { paddingValues ->
 
-        androidx.compose.foundation.layout.Box(
-            modifier = androidx.compose.ui.Modifier.padding(paddingValues)
-        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(paddingValues)
+            ) {
 
-            when (selectedTab) {
+                when (selectedTab) {
 
-                0 -> DashboardScreen()
+                    0 -> DashboardScreen()
 
-                1 -> SalesScreen()
+                    1 -> SalesScreen(
+                        onOpenPos = {
+                            showPos = true
+                        }
+                    )
 
-                2 -> androidx.compose.material3.Text("Stock")
+                    2 -> Text("Stock")
 
-                3 -> androidx.compose.material3.Text("Madeni")
+                    3 -> Text("Madeni")
 
-                4 -> androidx.compose.material3.Text("Ripoti")
+                    4 -> Text("Ripoti")
+                }
             }
         }
     }
