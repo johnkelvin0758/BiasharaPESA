@@ -15,12 +15,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 
 @Composable
 fun AuthScreen(
@@ -47,6 +49,8 @@ fun AuthScreen(
         AuthRepository()
     }
 
+    val scope = rememberCoroutineScope()
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -65,7 +69,7 @@ fun AuthScreen(
         Spacer(modifier = Modifier.height(8.dp))
 
         Text(
-            text = "Ingia kwenye akaunti yako",
+            text = "Ingia au fungua akaunti yako",
             fontSize = 16.sp,
             color = Color(0xFF586474)
         )
@@ -76,6 +80,7 @@ fun AuthScreen(
             value = email,
             onValueChange = {
                 email = it
+                message = ""
             },
             modifier = Modifier.fillMaxWidth(),
             label = {
@@ -90,6 +95,7 @@ fun AuthScreen(
             value = password,
             onValueChange = {
                 password = it
+                message = ""
             },
             modifier = Modifier.fillMaxWidth(),
             label = {
@@ -103,9 +109,34 @@ fun AuthScreen(
         Button(
             onClick = {
 
-                loading = true
-                message = ""
+                if (email.isBlank() || password.isBlank()) {
+                    message = "Weka barua pepe na nenosiri."
+                    return@Button
+                }
 
+                scope.launch {
+
+                    loading = true
+                    message = ""
+
+                    try {
+
+                        authRepository.signIn(
+                            email = email.trim(),
+                            password = password
+                        )
+
+                        onLoggedIn()
+
+                    } catch (e: Exception) {
+
+                        message = e.message ?: "Imeshindikana kuingia."
+
+                    } finally {
+
+                        loading = false
+                    }
+                }
             },
             modifier = Modifier
                 .fillMaxWidth()
@@ -128,9 +159,35 @@ fun AuthScreen(
         Button(
             onClick = {
 
-                loading = true
-                message = ""
+                if (email.isBlank() || password.isBlank()) {
+                    message = "Weka barua pepe na nenosiri."
+                    return@Button
+                }
 
+                scope.launch {
+
+                    loading = true
+                    message = ""
+
+                    try {
+
+                        authRepository.signUp(
+                            email = email.trim(),
+                            password = password
+                        )
+
+                        message = "Akaunti imefunguliwa. Sasa unaweza kuingia."
+
+                    } catch (e: Exception) {
+
+                        message = e.message
+                            ?: "Imeshindikana kufungua akaunti."
+
+                    } finally {
+
+                        loading = false
+                    }
+                }
             },
             modifier = Modifier
                 .fillMaxWidth()
