@@ -10,13 +10,20 @@ data class DailySellerRow(
     val member_id: String
 )
 
+@Serializable
+data class BusinessMemberRow(
+    val id: String,
+    val full_name: String,
+    val phone: String?
+)
+
 class DailySellerRepository {
 
-    suspend fun getTodaySellers(): List<DailySellerRow> {
+    suspend fun getTodaySellers(): List<DailySeller> {
 
         val today = LocalDate.now().toString()
 
-        return supabase
+        val dailySellers = supabase
             .from("daily_sellers")
             .select {
                 filter {
@@ -25,5 +32,27 @@ class DailySellerRepository {
                 }
             }
             .decodeList<DailySellerRow>()
+
+        return dailySellers.mapNotNull { dailySeller ->
+
+            val member = supabase
+                .from("business_members")
+                .select {
+                    filter {
+                        eq("id", dailySeller.member_id)
+                    }
+                }
+                .decodeList<BusinessMemberRow>()
+                .firstOrNull()
+
+            member?.let {
+                DailySeller(
+                    id = dailySeller.id,
+                    memberId = it.id,
+                    name = it.full_name,
+                    phone = it.phone ?: ""
+                )
+            }
+        }
     }
 }
