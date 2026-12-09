@@ -16,6 +16,10 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -24,6 +28,27 @@ import androidx.compose.ui.unit.sp
 
 @Composable
 fun PosScreen() {
+
+    var showSellerDialog by remember {
+        mutableStateOf(false)
+    }
+
+    var selectedSeller by remember {
+        mutableStateOf<SellerOption?>(null)
+    }
+
+    val sellers = listOf(
+        SellerOption(
+            id = "1",
+            name = "Muuzaji wa Mfano 1",
+            phone = "0712 000 001"
+        ),
+        SellerOption(
+            id = "2",
+            name = "Muuzaji wa Mfano 2",
+            phone = "0712 000 002"
+        )
+    )
 
     Column(
         modifier = Modifier
@@ -41,7 +66,6 @@ fun PosScreen() {
 
         Spacer(modifier = Modifier.height(18.dp))
 
-        // MUUZAJI WA LEO
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(16.dp),
@@ -49,6 +73,7 @@ fun PosScreen() {
                 containerColor = Color.White
             )
         ) {
+
             Column(
                 modifier = Modifier.padding(18.dp)
             ) {
@@ -62,36 +87,45 @@ fun PosScreen() {
                 Spacer(modifier = Modifier.height(6.dp))
 
                 Text(
-                    text = "Hakuna muuzaji amechaguliwa",
+                    text = selectedSeller?.name
+                        ?: "Hakuna muuzaji amechaguliwa",
                     fontSize = 17.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = Color(0xFF111B28)
                 )
 
-                Spacer(modifier = Modifier.height(4.dp))
+                if (selectedSeller != null) {
 
-                Text(
-                    text = "Chagua muuzaji atakayehusika na mauzo haya.",
-                    fontSize = 13.sp,
-                    color = Color(0xFF586474)
-                )
+                    Spacer(modifier = Modifier.height(4.dp))
+
+                    Text(
+                        text = selectedSeller!!.phone,
+                        fontSize = 13.sp,
+                        color = Color(0xFF586474)
+                    )
+                }
 
                 Spacer(modifier = Modifier.height(12.dp))
 
                 OutlinedButton(
                     onClick = {
-                        // Orodha ya wauzaji itaongezwa hapa
+                        showSellerDialog = true
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Chagua Muuzaji")
+                    Text(
+                        text = if (selectedSeller == null) {
+                            "Chagua Muuzaji"
+                        } else {
+                            "Badilisha Muuzaji"
+                        }
+                    )
                 }
             }
         }
 
         Spacer(modifier = Modifier.height(14.dp))
 
-        // BIDHAA
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(16.dp),
@@ -99,6 +133,7 @@ fun PosScreen() {
                 containerColor = Color.White
             )
         ) {
+
             Column(
                 modifier = Modifier.padding(18.dp)
             ) {
@@ -132,7 +167,6 @@ fun PosScreen() {
 
         Spacer(modifier = Modifier.height(14.dp))
 
-        // JUMLA
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(16.dp),
@@ -140,6 +174,7 @@ fun PosScreen() {
                 containerColor = Color.White
             )
         ) {
+
             Column(
                 modifier = Modifier.padding(18.dp)
             ) {
@@ -186,5 +221,21 @@ fun PosScreen() {
                 Text("Kamilisha")
             }
         }
+    }
+
+    if (showSellerDialog) {
+
+        SellerSelectionDialog(
+            sellers = sellers,
+
+            onSellerSelected = { seller ->
+                selectedSeller = seller
+                showSellerDialog = false
+            },
+
+            onDismiss = {
+                showSellerDialog = false
+            }
+        )
     }
 }
