@@ -11,11 +11,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 
 @Composable
@@ -57,7 +56,7 @@ fun MainScreen() {
                             )
                         },
                         label = {
-                            Text(title)
+                            androidx.compose.material3.Text(title)
                         }
                     )
                 }
@@ -68,17 +67,18 @@ fun MainScreen() {
         androidx.compose.foundation.layout.Box(
             modifier = androidx.compose.ui.Modifier.padding(paddingValues)
         ) {
+
             when (selectedTab) {
 
                 0 -> DashboardScreen()
 
-                1 -> Text("Mauzo")
+                1 -> SalesScreen()
 
-                2 -> Text("Stock")
+                2 -> androidx.compose.material3.Text("Stock")
 
-                3 -> Text("Madeni")
+                3 -> androidx.compose.material3.Text("Madeni")
 
-                4 -> Text("Ripoti")
+                4 -> androidx.compose.material3.Text("Ripoti")
             }
         }
     }
