@@ -1,7 +1,6 @@
 package tz.biasharapesa.app
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Assessment
 import androidx.compose.material.icons.filled.Home
@@ -13,9 +12,11 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 
 @Composable
 fun MainScreen() {
@@ -64,13 +65,21 @@ fun MainScreen() {
         }
     ) { paddingValues ->
 
-        Box(
-            modifier = Modifier.fillMaxSize(),
-            contentAlignment = Alignment.Center
+        androidx.compose.foundation.layout.Box(
+            modifier = androidx.compose.ui.Modifier.padding(paddingValues)
         ) {
-            Text(
-                text = tabs[selectedTab]
-            )
+            when (selectedTab) {
+
+                0 -> DashboardScreen()
+
+                1 -> Text("Mauzo")
+
+                2 -> Text("Stock")
+
+                3 -> Text("Madeni")
+
+                4 -> Text("Ripoti")
+            }
         }
     }
 }
