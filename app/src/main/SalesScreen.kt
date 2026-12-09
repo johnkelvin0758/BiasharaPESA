@@ -55,7 +55,6 @@ fun SalesScreen() {
                 containerColor = Color.White
             )
         ) {
-
             Column(
                 modifier = Modifier.padding(18.dp)
             ) {
@@ -91,6 +90,7 @@ fun SalesScreen() {
                 Column(
                     modifier = Modifier.padding(16.dp)
                 ) {
+
                     Text(
                         text = "Idadi ya Mauzo",
                         fontSize = 13.sp,
@@ -114,6 +114,7 @@ fun SalesScreen() {
                 Column(
                     modifier = Modifier.padding(16.dp)
                 ) {
+
                     Text(
                         text = "Madeni Mapya",
                         fontSize = 13.sp,
@@ -144,7 +145,7 @@ fun SalesScreen() {
 
         Button(
             onClick = {
-                // POS itaongezwa hapa
+                // POS itafunguliwa hapa
             },
             modifier = Modifier
                 .fillMaxWidth()
