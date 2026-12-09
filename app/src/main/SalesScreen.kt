@@ -22,7 +22,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 @Composable
-fun SalesScreen() {
+fun SalesScreen(
+    onOpenPos: () -> Unit
+) {
 
     Column(
         modifier = Modifier
@@ -144,9 +146,7 @@ fun SalesScreen() {
         Spacer(modifier = Modifier.height(10.dp))
 
         Button(
-            onClick = {
-                // POS itafunguliwa hapa
-            },
+            onClick = onOpenPos,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(54.dp),
