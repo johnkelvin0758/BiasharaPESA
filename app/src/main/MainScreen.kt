@@ -25,6 +25,23 @@ import androidx.compose.ui.Modifier
 @Composable
 fun MainScreen() {
 
+    var loggedIn by remember {
+        mutableStateOf(
+            AuthRepository().isLoggedIn()
+        )
+    }
+
+    if (!loggedIn) {
+
+        AuthScreen(
+            onLoggedIn = {
+                loggedIn = true
+            }
+        )
+
+        return
+    }
+
     var selectedTab by remember {
         mutableIntStateOf(0)
     }
