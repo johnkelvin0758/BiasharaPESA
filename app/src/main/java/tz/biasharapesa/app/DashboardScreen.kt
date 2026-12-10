@@ -1,8 +1,6 @@
 package tz.biasharapesa.app
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -10,215 +8,138 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val Blue = Color(0xFF0058B1)
-private val Background = Color(0xFFF8FAFD)
-private val TextDark = Color(0xFF111B28)
-private val Muted = Color(0xFF586474)
-
 @Composable
-fun DashboardScreen() {
+fun DashboardScreen(session: AppSession, refreshKey: Int, onNewSale: () -> Unit) {
+    var loading by remember { mutableStateOf(true) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var reload by remember { mutableIntStateOf(0) }
+    var sales by remember { mutableStateOf<List<SaleRow>>(emptyList()) }
+    var debtTotal by remember { mutableStateOf(0.0) }
+    var stockValue by remember { mutableStateOf(0.0) }
+    var lowStock by remember { mutableStateOf(0) }
+    var expensesToday by remember { mutableStateOf(0.0) }
+    var profitToday by remember { mutableStateOf(0.0) }
+
+    LaunchedEffect(refreshKey, reload) {
+        loading = true
+        error = null
+        try {
+            val from = Repo.startOfDayIso()
+            sales = Repo.sales(session.businessId, from)
+            debtTotal = Repo.debts(session.businessId).sumOf { it.balance_amount }
+            val products = Repo.products(session.businessId)
+            stockValue = products.sumOf { it.quantity * it.cost_price }
+            lowStock = products.count { it.quantity <= it.minimum_stock }
+            expensesToday = Repo.expenses(session.businessId, from).sumOf { it.amount }
+            val items = Repo.saleItems(sales.map { it.id })
+            profitToday = items.sumOf { it.total_amount - it.quantity * it.buying_price } - expensesToday
+        } catch (e: Exception) {
+            error = friendlyError(e)
+        } finally {
+            loading = false
+        }
+    }
+
+    if (loading && sales.isEmpty() && error == null) {
+        LoadingBox()
+        return
+    }
+    if (error != null) {
+        ErrorBox(error!!) { reload++ }
+        return
+    }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Background)
+            .verticalScroll(rememberScrollState())
             .padding(16.dp)
     ) {
-
-        Text(
-            text = "BiasharaPESA",
-            fontSize = 26.sp,
-            fontWeight = FontWeight.Bold,
-            color = Blue
-        )
-
-        Spacer(modifier = Modifier.height(4.dp))
-
-        Text(
-            text = "Karibu kwenye biashara yako",
-            fontSize = 14.sp,
-            color = Muted
-        )
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        Card(
+        StatCard(
+            title = "Mauzo ya Leo (${sales.size})",
+            value = money(sales.sumOf { it.total_amount }),
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(18.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = Blue
-            )
-        ) {
-            Column(
-                modifier = Modifier.padding(20.dp)
-            ) {
-
-                Text(
-                    text = "Mauzo ya Leo",
-                    color = Color.White,
-                    fontSize = 15.sp
-                )
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                Text(
-                    text = "TSh 0",
-                    color = Color.White,
-                    fontSize = 30.sp,
-                    fontWeight = FontWeight.Bold
-                )
-
-                Spacer(modifier = Modifier.height(6.dp))
-
-                Text(
-                    text = "Hakuna mauzo yaliyorekodiwa bado",
-                    color = Color.White.copy(alpha = 0.85f),
-                    fontSize = 13.sp
-                )
+            highlight = true
+        )
+        Spacer(Modifier.height(12.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            StatCard("Madeni yanayodaiwa", money(debtTotal), Modifier.weight(1f))
+            StatCard("Thamani ya Stock", money(stockValue), Modifier.weight(1f))
+        }
+        Spacer(Modifier.height(12.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            StatCard("Faida ya Leo", money(profitToday), Modifier.weight(1f))
+            StatCard("Matumizi ya Leo", money(expensesToday), Modifier.weight(1f))
+        }
+        if (lowStock > 0) {
+            Spacer(Modifier.height(12.dp))
+            WhiteCard {
+                Text("Bidhaa $lowStock zinakaribia kuisha", color = Amber, fontWeight = FontWeight.SemiBold)
+                Text("Angalia kichupo cha Stock kuongeza.", color = Muted, fontSize = 13.sp)
             }
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        Spacer(Modifier.height(16.dp))
+        Button(
+            onClick = onNewSale,
+            modifier = Modifier.fillMaxWidth().height(54.dp),
+            shape = RoundedCornerShape(14.dp)
         ) {
-            SummaryCard(
-                title = "Madeni",
-                value = "TSh 0",
-                modifier = Modifier.weight(1f)
-            )
-
-            SummaryCard(
-                title = "Stock",
-                value = "TSh 0",
-                modifier = Modifier.weight(1f)
-            )
+            Text("+ Rekodi Mauzo", fontSize = 16.sp, fontWeight = FontWeight.Bold)
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            SummaryCard(
-                title = "Faida",
-                value = "TSh 0",
-                modifier = Modifier.weight(1f)
-            )
-
-            SummaryCard(
-                title = "Matumizi",
-                value = "TSh 0",
-                modifier = Modifier.weight(1f)
-            )
-        }
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        Text(
-            text = "Muhtasari wa Biashara",
-            fontSize = 19.sp,
-            fontWeight = FontWeight.Bold,
-            color = TextDark
-        )
-
-        Spacer(modifier = Modifier.height(10.dp))
-
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = Color.White
-            )
-        ) {
-            Column(
-                modifier = Modifier.padding(18.dp)
-            ) {
-                Text(
-                    text = "Mauzo ya hivi karibuni",
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = TextDark
-                )
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                Text(
-                    text = "Mauzo yako yataonekana hapa.",
-                    fontSize = 13.sp,
-                    color = Muted
-                )
+        Spacer(Modifier.height(20.dp))
+        Text("Mauzo ya hivi karibuni", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = TextDark)
+        Spacer(Modifier.height(8.dp))
+        WhiteCard {
+            if (sales.isEmpty()) {
+                EmptyText("Hakuna mauzo leo bado.")
+            } else {
+                sales.take(8).forEachIndexed { i, s ->
+                    if (i > 0) HorizontalDivider()
+                    SaleLine(s)
+                }
             }
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(54.dp)
-                .background(
-                    color = Blue,
-                    shape = RoundedCornerShape(14.dp)
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = "+ Rekodi Mauzo",
-                color = Color.White,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Bold
-            )
         }
     }
 }
 
 @Composable
-private fun SummaryCard(
-    title: String,
-    value: String,
-    modifier: Modifier = Modifier
-) {
-    Card(
-        modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = Color.White
-        )
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp)
-        ) {
+fun SaleLine(s: SaleRow) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+        Column(Modifier.weight(1f)) {
+            Text(s.sale_number, fontWeight = FontWeight.SemiBold, color = TextDark, fontSize = 14.sp)
             Text(
-                text = title,
-                fontSize = 13.sp,
-                color = Muted
+                shortDate(s.sale_date) + (s.seller_name_snapshot?.let { " · $it" } ?: ""),
+                color = Muted,
+                fontSize = 12.sp
             )
-
-            Spacer(modifier = Modifier.height(6.dp))
-
-            Text(
-                text = value,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
-                color = TextDark
-            )
+        }
+        Column(horizontalAlignment = androidx.compose.ui.Alignment.End) {
+            Text(money(s.total_amount), fontWeight = FontWeight.Bold, color = TextDark, fontSize = 14.sp)
+            if (s.balance_amount > 0) {
+                Text("Deni ${money(s.balance_amount)}", color = RedBad, fontSize = 12.sp)
+            } else {
+                Text("Imelipwa", color = GreenOk, fontSize = 12.sp)
+            }
         }
     }
 }

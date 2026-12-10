@@ -8,9 +8,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -18,198 +22,129 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.jan.supabase.auth.auth
+import io.github.jan.supabase.auth.providers.builtin.Email
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 
 @Composable
-fun AuthScreen(
-    onLoggedIn: () -> Unit
-) {
-
-    var email by remember {
-        mutableStateOf("")
-    }
-
-    var password by remember {
-        mutableStateOf("")
-    }
-
-    var loading by remember {
-        mutableStateOf(false)
-    }
-
-    var message by remember {
-        mutableStateOf("")
-    }
-
-    val authRepository = remember {
-        AuthRepository()
-    }
-
+fun AuthScreen() {
+    var registerMode by remember { mutableStateOf(false) }
+    var fullName by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var loading by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf("") }
+    var messageIsError by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFF8FAFD))
+            .background(Bg)
+            .verticalScroll(rememberScrollState())
             .padding(20.dp),
         verticalArrangement = Arrangement.Center
     ) {
-
+        Spacer(Modifier.height(60.dp))
+        Text("BiasharaPESA", fontSize = 30.sp, fontWeight = FontWeight.Bold, color = Blue)
+        Spacer(Modifier.height(8.dp))
         Text(
-            text = "BiasharaPESA",
-            fontSize = 30.sp,
-            fontWeight = FontWeight.Bold,
-            color = Color(0xFF0058B1)
-        )
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Text(
-            text = "Ingia au fungua akaunti yako",
+            if (registerMode) "Fungua akaunti mpya" else "Ingia kwenye akaunti yako",
             fontSize = 16.sp,
-            color = Color(0xFF586474)
+            color = Muted
         )
+        Spacer(Modifier.height(24.dp))
 
-        Spacer(modifier = Modifier.height(24.dp))
-
-        OutlinedTextField(
-            value = email,
-            onValueChange = {
-                email = it
-                message = ""
-            },
-            modifier = Modifier.fillMaxWidth(),
-            label = {
-                Text("Barua pepe")
-            },
-            singleLine = true
-        )
-
-        Spacer(modifier = Modifier.height(14.dp))
-
+        if (registerMode) {
+            TextInput("Jina kamili", fullName, { fullName = it; message = "" })
+            Spacer(Modifier.height(12.dp))
+        }
+        TextInput("Barua pepe", email, { email = it; message = "" }, keyboardType = KeyboardType.Email)
+        Spacer(Modifier.height(12.dp))
         OutlinedTextField(
             value = password,
-            onValueChange = {
-                password = it
-                message = ""
-            },
+            onValueChange = { password = it; message = "" },
             modifier = Modifier.fillMaxWidth(),
-            label = {
-                Text("Nenosiri")
-            },
-            singleLine = true
+            label = { Text("Nenosiri") },
+            singleLine = true,
+            visualTransformation = PasswordVisualTransformation(),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password)
         )
-
-        Spacer(modifier = Modifier.height(18.dp))
+        Spacer(Modifier.height(18.dp))
 
         Button(
             onClick = {
-
-                if (email.isBlank() || password.isBlank()) {
-                    message = "Weka barua pepe na nenosiri."
+                if (email.isBlank() || password.isBlank() || (registerMode && fullName.isBlank())) {
+                    message = if (registerMode) "Jaza jina, barua pepe na nenosiri." else "Weka barua pepe na nenosiri."
+                    messageIsError = true
                     return@Button
                 }
-
+                if (registerMode && password.length < 6) {
+                    message = "Nenosiri liwe na angalau herufi 6."
+                    messageIsError = true
+                    return@Button
+                }
                 scope.launch {
-
                     loading = true
                     message = ""
-
                     try {
-
-                        authRepository.signIn(
-                            email = email.trim(),
-                            password = password
-                        )
-
-                        onLoggedIn()
-
+                        if (registerMode) {
+                            supabase.auth.signUpWith(Email) {
+                                this.email = email.trim()
+                                this.password = password
+                                data = buildJsonObject { put("full_name", fullName.trim()) }
+                            }
+                            if (supabase.auth.currentUserOrNull() == null) {
+                                message = "Akaunti imefunguliwa. Fungua email yako, bofya kiungo cha kuthibitisha, kisha uingie."
+                                messageIsError = false
+                                registerMode = false
+                            }
+                        } else {
+                            supabase.auth.signInWith(Email) {
+                                this.email = email.trim()
+                                this.password = password
+                            }
+                        }
                     } catch (e: Exception) {
-
-                        message = e.message ?: "Imeshindikana kuingia."
-
+                        message = friendlyError(e)
+                        messageIsError = true
                     } finally {
-
                         loading = false
                     }
                 }
             },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(54.dp),
+            modifier = Modifier.fillMaxWidth().height(54.dp),
             enabled = !loading
         ) {
             Text(
-                text = if (loading) {
-                    "Inasubiri..."
-                } else {
-                    "Ingia"
+                when {
+                    loading -> "Inasubiri..."
+                    registerMode -> "Fungua Akaunti"
+                    else -> "Ingia"
                 },
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold
             )
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
-
-        Button(
-            onClick = {
-
-                if (email.isBlank() || password.isBlank()) {
-                    message = "Weka barua pepe na nenosiri."
-                    return@Button
-                }
-
-                scope.launch {
-
-                    loading = true
-                    message = ""
-
-                    try {
-
-                        authRepository.signUp(
-                            email = email.trim(),
-                            password = password
-                        )
-
-                        message = "Akaunti imefunguliwa. Sasa unaweza kuingia."
-
-                    } catch (e: Exception) {
-
-                        message = e.message
-                            ?: "Imeshindikana kufungua akaunti."
-
-                    } finally {
-
-                        loading = false
-                    }
-                }
-            },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(54.dp),
-            enabled = !loading
+        Spacer(Modifier.height(8.dp))
+        TextButton(
+            onClick = { registerMode = !registerMode; message = "" },
+            modifier = Modifier.fillMaxWidth()
         ) {
-            Text(
-                text = "Fungua Akaunti",
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Bold
-            )
+            Text(if (registerMode) "Tayari una akaunti? Ingia" else "Huna akaunti? Fungua mpya")
         }
 
         if (message.isNotEmpty()) {
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Text(
-                text = message,
-                color = Color(0xFF586474),
-                fontSize = 14.sp
-            )
+            Spacer(Modifier.height(12.dp))
+            Text(message, color = if (messageIsError) RedBad else GreenOk, fontSize = 14.sp)
         }
     }
 }
