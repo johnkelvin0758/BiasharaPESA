@@ -228,7 +228,7 @@ fun LoadingBox(
     text: String = "Inapakia..."
 ) {
     Box(
-        Modifier
+        modifier = Modifier
             .fillMaxSize()
             .background(Bg),
         contentAlignment = Alignment.Center
@@ -256,6 +256,40 @@ fun ErrorBox(
     onRetry: () -> Unit
 ) {
     Box(
-        Modifier
+        modifier = Modifier
             .fillMaxSize()
-            .background
+            .background(Bg)
+            .padding(24.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                message,
+                color = RedBad,
+                fontSize = 15.sp
+            )
+
+            Spacer(Modifier.height(12.dp))
+
+            Button(
+                onClick = onRetry
+            ) {
+                Text("Jaribu tena")
+            }
+        }
+    }
+}
+
+@Composable
+fun EmptyText(
+    text: String
+) {
+    Text(
+        text = text,
+        color = Muted,
+        fontSize = 14.sp,
+        modifier = Modifier.padding(vertical = 8.dp)
+    )
+}
