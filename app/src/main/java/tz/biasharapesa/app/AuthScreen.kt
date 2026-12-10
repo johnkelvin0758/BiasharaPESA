@@ -53,74 +53,141 @@ fun AuthScreen() {
         verticalArrangement = Arrangement.Center
     ) {
         Spacer(Modifier.height(60.dp))
-        Text("BiasharaPESA", fontSize = 30.sp, fontWeight = FontWeight.Bold, color = Blue)
-        Spacer(Modifier.height(8.dp))
+
         Text(
-            if (registerMode) "Fungua akaunti mpya" else "Ingia kwenye akaunti yako",
+            "BiasharaPESA",
+            fontSize = 30.sp,
+            fontWeight = FontWeight.Bold,
+            color = Blue
+        )
+
+        Spacer(Modifier.height(8.dp))
+
+        Text(
+            if (registerMode) "Fungua akaunti mpya"
+            else "Ingia kwenye akaunti yako",
             fontSize = 16.sp,
             color = Muted
         )
+
         Spacer(Modifier.height(24.dp))
 
         if (registerMode) {
-            TextInput("Jina kamili", fullName, { fullName = it; message = "" })
+            TextInput(
+                "Jina kamili",
+                fullName,
+                {
+                    fullName = it
+                    message = ""
+                }
+            )
+
             Spacer(Modifier.height(12.dp))
         }
-        TextInput("Barua pepe", email, { email = it; message = "" }, keyboardType = KeyboardType.Email)
+
+        TextInput(
+            "Barua pepe",
+            email,
+            {
+                email = it
+                message = ""
+            },
+            keyboardType = KeyboardType.Email
+        )
+
         Spacer(Modifier.height(12.dp))
+
         OutlinedTextField(
             value = password,
-            onValueChange = { password = it; message = "" },
+            onValueChange = {
+                password = it
+                message = ""
+            },
             modifier = Modifier.fillMaxWidth(),
             label = { Text("Nenosiri") },
             singleLine = true,
             visualTransformation = PasswordVisualTransformation(),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password)
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Password
+            )
         )
+
         Spacer(Modifier.height(18.dp))
 
         Button(
             onClick = {
-                if (email.isBlank() || password.isBlank() || (registerMode && fullName.isBlank())) {
-                    message = if (registerMode) "Jaza jina, barua pepe na nenosiri." else "Weka barua pepe na nenosiri."
+                if (
+                    email.isBlank() ||
+                    password.isBlank() ||
+                    (registerMode && fullName.isBlank())
+                ) {
+                    message =
+                        if (registerMode) {
+                            "Jaza jina, barua pepe na nenosiri."
+                        } else {
+                            "Weka barua pepe na nenosiri."
+                        }
+
                     messageIsError = true
                     return@Button
                 }
+
                 if (registerMode && password.length < 6) {
                     message = "Nenosiri liwe na angalau herufi 6."
                     messageIsError = true
                     return@Button
                 }
+
                 scope.launch {
                     loading = true
                     message = ""
+
                     try {
                         if (registerMode) {
-                            supabase.auth.signUpWith(Email) {
+
+                            supabase.auth.signUpWith(
+                                Email,
+                                redirectUrl = "biasharapesa://login-callback"
+                            ) {
                                 this.email = email.trim()
                                 this.password = password
-                                data = buildJsonObject { put("full_name", fullName.trim()) }
+
+                                data = buildJsonObject {
+                                    put(
+                                        "full_name",
+                                        fullName.trim()
+                                    )
+                                }
                             }
+
                             if (supabase.auth.currentUserOrNull() == null) {
-                                message = "Akaunti imefunguliwa. Fungua email yako, bofya kiungo cha kuthibitisha, kisha uingie."
+                                message =
+                                    "Akaunti imefunguliwa. Fungua email yako, bofya kiungo cha kuthibitisha, kisha uingie."
+
                                 messageIsError = false
                                 registerMode = false
                             }
+
                         } else {
+
                             supabase.auth.signInWith(Email) {
                                 this.email = email.trim()
                                 this.password = password
                             }
                         }
+
                     } catch (e: Exception) {
                         message = friendlyError(e)
                         messageIsError = true
+
                     } finally {
                         loading = false
                     }
                 }
             },
-            modifier = Modifier.fillMaxWidth().height(54.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(54.dp),
             enabled = !loading
         ) {
             Text(
@@ -135,16 +202,30 @@ fun AuthScreen() {
         }
 
         Spacer(Modifier.height(8.dp))
+
         TextButton(
-            onClick = { registerMode = !registerMode; message = "" },
+            onClick = {
+                registerMode = !registerMode
+                message = ""
+            },
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text(if (registerMode) "Tayari una akaunti? Ingia" else "Huna akaunti? Fungua mpya")
+            Text(
+                if (registerMode)
+                    "Tayari una akaunti? Ingia"
+                else
+                    "Huna akaunti? Fungua mpya"
+            )
         }
 
         if (message.isNotEmpty()) {
             Spacer(Modifier.height(12.dp))
-            Text(message, color = if (messageIsError) RedBad else GreenOk, fontSize = 14.sp)
+
+            Text(
+                message,
+                color = if (messageIsError) RedBad else GreenOk,
+                fontSize = 14.sp
+            )
         }
     }
 }
