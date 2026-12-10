@@ -52,50 +52,83 @@ val PaymentMethods = listOf(
 fun methodLabel(code: String?): String =
     PaymentMethods.firstOrNull { it.first == code }?.second ?: (code ?: "-")
 
-fun money(v: Double): String = "TSh " + String.format(Locale.US, "%,.0f", v)
+fun money(v: Double): String =
+    "TSh " + String.format(Locale.US, "%,.0f", v)
 
 fun qty(v: Double): String =
-    if (v % 1.0 == 0.0) String.format(Locale.US, "%,.0f", v) else String.format(Locale.US, "%,.2f", v)
+    if (v % 1.0 == 0.0) {
+        String.format(Locale.US, "%,.0f", v)
+    } else {
+        String.format(Locale.US, "%,.2f", v)
+    }
 
-fun String.toAmount(): Double? = replace(",", "").replace(" ", "").trim().toDoubleOrNull()
+fun String.toAmount(): Double? =
+    replace(",", "")
+        .replace(" ", "")
+        .trim()
+        .toDoubleOrNull()
 
-fun shortDate(iso: String): String = iso.take(16).replace("T", " ")
+fun shortDate(iso: String): String =
+    iso.take(16).replace("T", " ")
 
 fun friendlyError(e: Throwable): String {
-    val msg = e.message ?: return "Kuna hitilafu. Jaribu tena."
-    val lower = msg.lowercase()
-    return when {
-        "unable to resolve host" in lower || "failed to connect" in lower ||
-            "timeout" in lower || "network" in lower -> "Hakuna mtandao. Angalia intaneti kisha jaribu tena."
-        "invalid login credentials" in lower -> "Barua pepe au nenosiri si sahihi."
-        "email not confirmed" in lower -> "Thibitisha barua pepe yako kwanza (angalia email uliyotumiwa)."
-        "user already registered" in lower -> "Akaunti yenye barua pepe hii tayari ipo. Ingia."
-        "row-level security" in lower || "permission denied" in lower -> "Huna ruhusa ya kufanya hili."
-        else -> msg.lineSequence().firstOrNull()?.take(200) ?: msg
-    }
+    return e.message ?: e.toString()
 }
 
 @Composable
-fun ScreenTitle(title: String, subtitle: String? = null) {
+fun ScreenTitle(
+    title: String,
+    subtitle: String? = null
+) {
     Column {
-        Text(text = title, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Blue)
+        Text(
+            text = title,
+            fontSize = 24.sp,
+            fontWeight = FontWeight.Bold,
+            color = Blue
+        )
+
         if (subtitle != null) {
             Spacer(Modifier.height(2.dp))
-            Text(text = subtitle, fontSize = 14.sp, color = Muted)
+
+            Text(
+                text = subtitle,
+                fontSize = 14.sp,
+                color = Muted
+            )
         }
     }
 }
 
 @Composable
-fun StatCard(title: String, value: String, modifier: Modifier = Modifier, highlight: Boolean = false) {
+fun StatCard(
+    title: String,
+    value: String,
+    modifier: Modifier = Modifier,
+    highlight: Boolean = false
+) {
     Card(
         modifier = modifier,
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = if (highlight) Blue else Color.White)
+        colors = CardDefaults.cardColors(
+            containerColor = if (highlight) Blue else Color.White
+        )
     ) {
-        Column(Modifier.padding(16.dp)) {
-            Text(title, fontSize = 13.sp, color = if (highlight) Color.White.copy(alpha = 0.85f) else Muted)
+        Column(
+            Modifier.padding(16.dp)
+        ) {
+            Text(
+                title,
+                fontSize = 13.sp,
+                color = if (highlight) {
+                    Color.White.copy(alpha = 0.85f)
+                } else {
+                    Muted
+                }
+            )
+
             Spacer(Modifier.height(6.dp))
+
             Text(
                 value,
                 fontSize = if (highlight) 26.sp else 18.sp,
@@ -107,24 +140,40 @@ fun StatCard(title: String, value: String, modifier: Modifier = Modifier, highli
 }
 
 @Composable
-fun WhiteCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+fun WhiteCard(
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White)
+        colors = CardDefaults.cardColors(
+            containerColor = Color.White
+        )
     ) {
-        Column(Modifier.padding(14.dp)) { content() }
+        Column(
+            Modifier.padding(14.dp)
+        ) {
+            content()
+        }
     }
 }
 
 @Composable
-fun NumberField(label: String, value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier) {
+fun NumberField(
+    label: String,
+    value: String,
+    onChange: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
     OutlinedTextField(
         value = value,
         onValueChange = onChange,
         label = { Text(label) },
         singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+        keyboardOptions = KeyboardOptions(
+            keyboardType = KeyboardType.Decimal
+        ),
         modifier = modifier.fillMaxWidth()
     )
 }
@@ -142,50 +191,71 @@ fun TextInput(
         onValueChange = onChange,
         label = { Text(label) },
         singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+        keyboardOptions = KeyboardOptions(
+            keyboardType = keyboardType
+        ),
         modifier = modifier.fillMaxWidth()
     )
 }
 
 @Composable
-fun MethodChips(selected: String, onSelect: (String) -> Unit) {
+fun MethodChips(
+    selected: String,
+    onSelect: (String) -> Unit
+) {
     Row(
-        modifier = Modifier.horizontalScroll(rememberScrollState()),
+        modifier = Modifier.horizontalScroll(
+            rememberScrollState()
+        ),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         PaymentMethods.forEach { (code, label) ->
             FilterChip(
                 selected = selected == code,
-                onClick = { onSelect(code) },
-                label = { Text(label) }
+                onClick = {
+                    onSelect(code)
+                },
+                label = {
+                    Text(label)
+                }
             )
         }
     }
 }
 
 @Composable
-fun LoadingBox(text: String = "Inapakia...") {
-    Box(Modifier.fillMaxSize().background(Bg), contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            CircularProgressIndicator(color = Blue)
+fun LoadingBox(
+    text: String = "Inapakia..."
+) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(Bg),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            CircularProgressIndicator(
+                color = Blue
+            )
+
             Spacer(Modifier.height(12.dp))
-            Text(text, color = Muted)
+
+            Text(
+                text,
+                color = Muted
+            )
         }
     }
 }
 
 @Composable
-fun ErrorBox(message: String, onRetry: () -> Unit) {
-    Box(Modifier.fillMaxSize().background(Bg).padding(24.dp), contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(message, color = RedBad, fontSize = 15.sp)
-            Spacer(Modifier.height(12.dp))
-            Button(onClick = onRetry) { Text("Jaribu tena") }
-        }
-    }
-}
-
-@Composable
-fun EmptyText(text: String) {
-    Text(text, color = Muted, fontSize = 14.sp, modifier = Modifier.padding(vertical = 8.dp))
-}
+fun ErrorBox(
+    message: String,
+    onRetry: () -> Unit
+) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background
