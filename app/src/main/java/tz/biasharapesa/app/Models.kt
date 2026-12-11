@@ -2,10 +2,16 @@ package tz.biasharapesa.app
 
 import kotlinx.serialization.Serializable
 
+data class BusinessOption(
+    val id: String,
+    val name: String
+)
+
 data class AppSession(
     val businessId: String,
     val businessName: String,
-    val member: MemberRow
+    val member: MemberRow,
+    val businesses: List<BusinessOption> = emptyList()
 ) {
     val isOwner: Boolean get() = member.role == "owner"
 }
@@ -21,7 +27,8 @@ data class MemberRow(
     val full_name: String = "",
     val phone: String? = null,
     val role: String = "seller",
-    val is_active: Boolean = true
+    val is_active: Boolean = true,
+    val created_at: String? = null
 )
 
 @Serializable

@@ -11,15 +11,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
-import androidx.compose.material.icons.filled.Assessment
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Inventory
-import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material.icons.filled.AccountBalanceWallet
+import androidx.compose.material.icons.filled.Dashboard
+import androidx.compose.material.icons.filled.Insights
+import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -34,6 +35,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -62,7 +64,8 @@ private fun BusinessGate() {
         loading = true
         error = null
         try {
-            session = Repo.loadSession()
+            session = Repo.loadSession(AppPrefs.selectedBusinessId)
+            session?.let { AppPrefs.selectedBusinessId = it.businessId }
         } catch (e: Exception) {
             error = friendlyError(e)
         } finally {
@@ -75,14 +78,21 @@ private fun BusinessGate() {
         loading -> LoadingBox("Inapakia biashara yako...")
         error != null -> ErrorBox(error!!) { reload++ }
         current == null -> BusinessSetupScreen(onCreated = { reload++ })
-        else -> AppShell(current)
+        else -> AppShell(
+            session = current,
+            onSwitchBusiness = { id ->
+                AppPrefs.selectedBusinessId = id
+                reload++
+            }
+        )
     }
 }
 
 @Composable
-private fun AppShell(session: AppSession) {
+private fun AppShell(session: AppSession, onSwitchBusiness: (String) -> Unit) {
     var selectedTab by remember { mutableIntStateOf(0) }
     var showPos by remember { mutableStateOf(false) }
+    var openAddProduct by remember { mutableStateOf(false) }
     var refreshKey by remember { mutableIntStateOf(0) }
     var confirmLogout by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -99,32 +109,37 @@ private fun AppShell(session: AppSession) {
         return
     }
 
+    BackHandler(enabled = selectedTab != 0) { selectedTab = 0 }
+
     val tabs = listOf("Mwanzo", "Mauzo", "Stock", "Madeni", "Ripoti")
 
     Scaffold(
+        containerColor = Bg,
         topBar = {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(Bg)
-                    .padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 4.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text(session.businessName, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = TextDark)
-                    Text(
-                        session.member.full_name + if (session.isOwner) " · Mmiliki" else " · Muuzaji",
-                        fontSize = 12.sp,
-                        color = Muted
-                    )
-                }
-                IconButton(onClick = { confirmLogout = true }) {
-                    Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = "Toka", tint = Muted)
+            if (selectedTab != 0) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(Bg)
+                        .padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(session.businessName, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                        Text(
+                            session.member.full_name + if (session.isOwner) " · Mmiliki" else " · Muuzaji",
+                            fontSize = 12.sp,
+                            color = Muted
+                        )
+                    }
+                    IconButton(onClick = { confirmLogout = true }) {
+                        Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = "Toka", tint = Muted)
+                    }
                 }
             }
         },
         bottomBar = {
-            NavigationBar {
+            NavigationBar(containerColor = Color.White, tonalElevation = 0.dp) {
                 tabs.forEachIndexed { index, title ->
                     NavigationBarItem(
                         selected = selectedTab == index,
@@ -132,16 +147,29 @@ private fun AppShell(session: AppSession) {
                         icon = {
                             Icon(
                                 imageVector = when (index) {
-                                    0 -> Icons.Default.Home
-                                    1 -> Icons.Default.ShoppingCart
-                                    2 -> Icons.Default.Inventory
-                                    3 -> Icons.AutoMirrored.Filled.ReceiptLong
-                                    else -> Icons.Default.Assessment
+                                    0 -> Icons.Default.Dashboard
+                                    1 -> Icons.AutoMirrored.Filled.ReceiptLong
+                                    2 -> Icons.Default.Inventory2
+                                    3 -> Icons.Default.AccountBalanceWallet
+                                    else -> Icons.Default.Insights
                                 },
                                 contentDescription = title
                             )
                         },
-                        label = { Text(title) }
+                        label = {
+                            Text(
+                                title,
+                                fontSize = 11.sp,
+                                fontWeight = if (selectedTab == index) FontWeight.Bold else FontWeight.Medium
+                            )
+                        },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = BrandGreen,
+                            selectedTextColor = BrandGreen,
+                            indicatorColor = GreenSoft,
+                            unselectedIconColor = Muted,
+                            unselectedTextColor = Muted
+                        )
                     )
                 }
             }
@@ -154,9 +182,27 @@ private fun AppShell(session: AppSession) {
                 .padding(padding)
         ) {
             when (selectedTab) {
-                0 -> DashboardScreen(session, refreshKey, onNewSale = { showPos = true })
+                0 -> DashboardScreen(
+                    session = session,
+                    refreshKey = refreshKey,
+                    onNewSale = { showPos = true },
+                    onAddProduct = {
+                        openAddProduct = true
+                        selectedTab = 2
+                    },
+                    onOpenStock = { selectedTab = 2 },
+                    onOpenSales = { selectedTab = 1 },
+                    onOpenDebts = { selectedTab = 3 },
+                    onSwitchBusiness = onSwitchBusiness,
+                    onLogout = { confirmLogout = true }
+                )
                 1 -> SalesScreen(session, refreshKey, onOpenPos = { showPos = true })
-                2 -> StockScreen(session, refreshKey)
+                2 -> StockScreen(
+                    session = session,
+                    refreshKey = refreshKey,
+                    openAdd = openAddProduct,
+                    onAddOpened = { openAddProduct = false }
+                )
                 3 -> DebtsScreen(session, refreshKey)
                 else -> ReportsScreen(session, refreshKey)
             }

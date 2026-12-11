@@ -19,5 +19,9 @@ val supabase = createSupabaseClient(
         }
     )
     install(Postgrest)
-    install(Auth)
+    install(Auth) {
+        // Kiungo cha kuthibitisha email (biasharapesa://login-callback) kirudishe mtumiaji ndani ya app
+        scheme = "biasharapesa"
+        host = "login-callback"
+    }
 }

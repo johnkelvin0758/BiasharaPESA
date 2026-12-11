@@ -25,24 +25,42 @@ object Repo {
 
     // ---------- Biashara ----------
 
-    suspend fun loadSession(): AppSession? {
+    /**
+     * Inapakia biashara zote ambazo mtumiaji ni mwanachama hai, kwa mpangilio thabiti
+     * (ya zamani kwanza). Ikiwa mtumiaji alichagua biashara awali, hiyo ndiyo hufunguliwa.
+     */
+    suspend fun loadSession(preferredBusinessId: String? = null): AppSession? {
         val userId = uid() ?: return null
-        val member = supabase.from("business_members").select {
+        val memberships = supabase.from("business_members").select {
             filter {
                 eq("user_id", userId)
                 eq("is_active", true)
             }
-            limit(1)
-        }.decodeList<MemberRow>().firstOrNull() ?: return null
+            order("created_at", Order.ASCENDING)
+        }.decodeList<MemberRow>()
+        if (memberships.isEmpty()) return null
 
-        val name = supabase.from("business_settings").select {
-            filter { eq("business_id", member.business_id) }
-        }.decodeList<BusinessSettingsRow>().firstOrNull()?.business_name
+        val names = supabase.from("business_settings").select {
+            filter { isIn("business_id", memberships.map { it.business_id }.distinct()) }
+        }.decodeList<BusinessSettingsRow>().associate { it.business_id to it.business_name }
+
+        val options = memberships
+            .distinctBy { it.business_id }
+            .map { m ->
+                BusinessOption(
+                    id = m.business_id,
+                    name = names[m.business_id]?.takeIf { it.isNotBlank() } ?: "Biashara yangu"
+                )
+            }
+
+        val member = memberships.firstOrNull { it.business_id == preferredBusinessId }
+            ?: memberships.first()
 
         return AppSession(
             businessId = member.business_id,
-            businessName = name?.takeIf { it.isNotBlank() } ?: "Biashara yangu",
-            member = member
+            businessName = options.first { it.id == member.business_id }.name,
+            member = member,
+            businesses = options
         )
     }
 
@@ -143,7 +161,15 @@ object Repo {
         ) { select() }.decodeSingle<IdRow>()
 
         if (openingQty > 0) {
-            addStock(businessId, product.id, "opening", openingQty, costPrice, "Stock ya mwanzo")
+            try {
+                addStock(businessId, product.id, "opening", openingQty, costPrice, "Stock ya mwanzo")
+            } catch (e: Exception) {
+                throw IllegalStateException(
+                    "Bidhaa \"${name.trim()}\" imehifadhiwa, lakini idadi ya mwanzo haikuingia " +
+                        "(${friendlyError(e)}). Bofya \"Stock\" kwenye bidhaa hiyo kuongeza idadi.",
+                    e
+                )
+            }
         }
     }
 

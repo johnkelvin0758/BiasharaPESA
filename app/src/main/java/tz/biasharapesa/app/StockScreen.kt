@@ -34,7 +34,12 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 
 @Composable
-fun StockScreen(session: AppSession, refreshKey: Int) {
+fun StockScreen(
+    session: AppSession,
+    refreshKey: Int,
+    openAdd: Boolean = false,
+    onAddOpened: () -> Unit = {}
+) {
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
     var reload by remember { mutableIntStateOf(0) }
@@ -43,6 +48,13 @@ fun StockScreen(session: AppSession, refreshKey: Int) {
     var showAdd by remember { mutableStateOf(false) }
     var stockFor by remember { mutableStateOf<ProductRow?>(null) }
     val scope = rememberCoroutineScope()
+
+    LaunchedEffect(openAdd) {
+        if (openAdd) {
+            if (session.isOwner) showAdd = true
+            onAddOpened()
+        }
+    }
 
     LaunchedEffect(refreshKey, reload) {
         loading = true
@@ -142,6 +154,8 @@ fun StockScreen(session: AppSession, refreshKey: Int) {
                     val m = minimum.toAmount() ?: 0.0
                     when {
                         name.isBlank() -> err = "Weka jina la bidhaa."
+                        products.any { it.name.trim().equals(name.trim(), ignoreCase = true) } ->
+                            err = "Bidhaa \"${name.trim()}\" tayari ipo. Funga hapa, kisha bofya \"Stock\" kwenye bidhaa hiyo kuongeza idadi."
                         s == null || s <= 0 -> err = "Weka bei ya kuuza."
                         s < c -> err = "Bei ya kuuza isiwe chini ya bei ya kununua."
                         o < 0 || m < 0 -> err = "Idadi haiwezi kuwa hasi."

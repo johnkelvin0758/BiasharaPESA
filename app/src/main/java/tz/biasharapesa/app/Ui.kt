@@ -1,5 +1,6 @@
 package tz.biasharapesa.app
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -19,6 +20,8 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,13 +34,45 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.util.Locale
 
-val Blue = Color(0xFF0058B1)
-val Bg = Color(0xFFF8FAFD)
-val TextDark = Color(0xFF111B28)
-val Muted = Color(0xFF586474)
-val GreenOk = Color(0xFF1B8A4B)
+val BrandGreen = Color(0xFF1B8A5A)
+val GreenSoft = Color(0xFFE6F4EC)
+val Navy = Color(0xFF13294B)
+val Blue = BrandGreen
+val Bg = Color(0xFFF6F8F7)
+val CardBorder = Color(0xFFE8ECEA)
+val TextDark = Navy
+val Muted = Color(0xFF6B7280)
+val GreenOk = Color(0xFF1B8A5A)
 val RedBad = Color(0xFFC62828)
-val Amber = Color(0xFFB26A00)
+val Amber = Color(0xFFE08A1E)
+val AmberSoft = Color(0xFFFDF0DF)
+val PurpleSoft = Color(0xFFEEEBFB)
+val Purple = Color(0xFF6D5BD0)
+val SlateSoft = Color(0xFFE9EDF2)
+
+private val BrandColors = lightColorScheme(
+    primary = BrandGreen,
+    onPrimary = Color.White,
+    primaryContainer = GreenSoft,
+    onPrimaryContainer = Navy,
+    secondary = Navy,
+    onSecondary = Color.White,
+    secondaryContainer = GreenSoft,
+    onSecondaryContainer = Navy,
+    background = Bg,
+    onBackground = Navy,
+    surface = Color.White,
+    onSurface = Navy,
+    surfaceVariant = Color(0xFFF1F4F2),
+    onSurfaceVariant = Muted,
+    outline = Color(0xFFD5DBD8),
+    error = RedBad
+)
+
+@Composable
+fun BiasharaTheme(content: @Composable () -> Unit) {
+    MaterialTheme(colorScheme = BrandColors, content = content)
+}
 
 val PaymentMethods = listOf(
     "cash" to "Taslimu",
@@ -72,7 +107,23 @@ fun shortDate(iso: String): String =
     iso.take(16).replace("T", " ")
 
 fun friendlyError(e: Throwable): String {
-    return e.message ?: e.toString()
+    val msg = e.message ?: return "Kuna hitilafu. Jaribu tena."
+    val lower = msg.lowercase()
+    val firstLine = msg.lineSequence().firstOrNull { it.isNotBlank() }?.trim()?.take(180) ?: msg.take(180)
+    return when {
+        "unable to resolve host" in lower || "failed to connect" in lower ||
+            "timeout" in lower || "timed out" in lower || "network" in lower ->
+            "Hakuna mtandao. Angalia intaneti kisha jaribu tena."
+        "invalid login credentials" in lower -> "Barua pepe au nenosiri si sahihi."
+        "email not confirmed" in lower -> "Thibitisha barua pepe yako kwanza (angalia email uliyotumiwa)."
+        "user already registered" in lower -> "Akaunti yenye barua pepe hii tayari ipo. Ingia."
+        "jwt expired" in lower || "refresh token" in lower -> "Muda wa kuingia umeisha. Toka kisha uingie tena."
+        "row-level security" in lower || "permission denied" in lower ->
+            "Huna ruhusa ya kufanya hili kwenye biashara hii."
+        "duplicate key" in lower -> "Kumbukumbu hii tayari ipo."
+        // Ujumbe wa Kiswahili kutoka kwenye database (mf. stock haitoshi) uonyeshwe kama ulivyo
+        else -> "Hitilafu: $firstLine"
+    }
 }
 
 @Composable
@@ -85,7 +136,7 @@ fun ScreenTitle(
             text = title,
             fontSize = 24.sp,
             fontWeight = FontWeight.Bold,
-            color = Blue
+            color = TextDark
         )
 
         if (subtitle != null) {
@@ -109,10 +160,11 @@ fun StatCard(
 ) {
     Card(
         modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(
-            containerColor = if (highlight) Blue else Color.White
-        )
+            containerColor = if (highlight) BrandGreen else Color.White
+        ),
+        border = if (highlight) null else BorderStroke(1.dp, CardBorder)
     ) {
         Column(
             Modifier.padding(16.dp)
@@ -146,10 +198,11 @@ fun WhiteCard(
 ) {
     Card(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(
             containerColor = Color.White
-        )
+        ),
+        border = BorderStroke(1.dp, CardBorder)
     ) {
         Column(
             Modifier.padding(14.dp)
@@ -237,7 +290,7 @@ fun LoadingBox(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             CircularProgressIndicator(
-                color = Blue
+                color = BrandGreen
             )
 
             Spacer(Modifier.height(12.dp))
